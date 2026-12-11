@@ -1,0 +1,45 @@
+name: Deploy Main y Vista Previa toTry
+
+on:
+  push:
+    branches:
+      - main
+      - toTry
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout rama actual
+        uses: actions/checkout@v4
+
+      - name: Checkout rama main para conservar el sitio principal
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-site
+
+      - name: Preparar carpeta de publicación
+        run: |
+          mkdir -p _site
+          cp -r main-site/* _site/
+          rm -rf _site/.git _site/.github
+          if [ "${{ github.ref_name }}" = "toTry" ]; then
+            mkdir -p _site/preview
+            cp -r * _site/preview/ 2>/dev/null || true
+            rm -rf _site/preview/_site _site/preview/main-site _site/preview/.git _site/preview/.github
+          fi
+
+      - name: Subir artefacto a GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
